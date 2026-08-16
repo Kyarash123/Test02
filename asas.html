@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ماشین‌حساب هزینه اثاث‌کشی و جابجایی</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Vazirmatn', 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: #f2f5f9;
+    color: #1e293b;
+    padding: 1rem;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+  header { text-align: center; margin: 1.5rem 0 1rem; }
+  header h1 { font-size: 1.6rem; color: #0f172a; margin-bottom: 0.3rem; }
+  header p { color: #64748b; font-size: 0.95rem; }
+  .progress-bar {
+    background: #e2e8f0;
+    border-radius: 50px;
+    height: 10px;
+    margin: 1rem 0 1.5rem;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #2563eb, #3b82f6);
+    transition: width 0.3s ease;
+    border-radius: 50px;
+  }
+  .card {
+    background: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+    padding: 1.8rem;
+    margin-bottom: 1.5rem;
+  }
+  h2 { font-size: 1.25rem; margin-bottom: 1rem; color: #0f172a; }
+  .error-box {
+    display: none;
+    background: #fee2e2;
+    color: #b91c1c;
+    padding: 0.6rem 1rem;
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+  }
+  .field { margin-bottom: 1.2rem; }
+  label { display: block; font-weight: 600; margin-bottom: 0.4rem; color: #334155; }
+  input[type="number"], input[type="text"] {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 14px;
+    font-size: 1rem;
+    outline: none;
+    transition: 0.2s;
+    background: #f8fafc;
+  }
+  input:focus { border-color: #2563eb; background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+  .radio-group, .checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 0.8rem 1rem;
+  }
+  .radio-group label, .checkbox-group label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+    cursor: pointer;
+    margin: 0;
+  }
+  .radio-group input, .checkbox-group input { width: 18px; height: 18px; accent-color: #2563eb; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .hint {
+    background: #eff6ff;
+    color: #1d4ed8;
+    padding: 0.6rem 1rem;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    margin-top: 0.8rem;
+  }
+  .nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; }
+  .btn {
+    padding: 0.75rem 1.8rem;
+    border-radius: 14px;
+    border: none;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-outline { background: #e2e8f0; color: #1e293b; }
+  .btn-outline:hover { background: #cbd5e1; }
+  .summary { display: flex; flex-direction: column; gap: 1rem; }
+  .summary h3 { font-size: 1.1rem; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem; }
+  .summary-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f8fafc;
+    padding: 0.7rem 1rem;
+    border-radius: 12px;
+    font-size: 0.95rem;
+  }
+  .summary-item .value { font-weight: 600; color: #0f172a; margin-left: auto; margin-right: 1rem; }
+  .edit-btn {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    color: #2563eb;
+    padding: 0.3rem 0.8rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: 0.2s;
+  }
+  .edit-btn:hover { background: #eff6ff; border-color: #2563eb; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { padding: 0.6rem; border-bottom: 1px solid #e2e8f0; text-align: right; }
+  th { background: #f1f5f9; color: #334155; }
+  .total {
+    background: #1e293b;
+    color: #fff;
+    padding: 1rem;
+    border-radius: 14px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  .note {
+    background: #fffbeb;
+    color: #92400e;
+    padding: 0.7rem 1rem;
+    border-radius: 12px;
+    font-size: 0.85rem;
+  }
+  .sms-section {
+    background: #f0fdf4;
+    border: 1.5px solid #bbf7d0;
+    border-radius: 16px;
+    padding: 1rem;
+    margin-top: 1rem;
+  }
+  .sms-section h4 { color: #166534; margin-bottom: 0.5rem; }
+  .sms-section textarea {
+    width: 100%;
+    min-height: 120px;
+    border: 1px solid #86efac;
+    border-radius: 12px;
+    padding: 0.75rem;
+    font-family: inherit;
+    font-size: 0.9rem;
+    resize: vertical;
+    background: #fefce8;
+    color: #1e293b;
+  }
+  .sms-btn {
+    background: #16a34a;
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 0.6rem;
+    transition: 0.2s;
+    width: 100%;
+  }
+  .sms-btn:hover { background: #15803d; }
+  @media (max-width: 500px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .nav { flex-direction: column; }
+    .btn { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🚚 ماشین‌حساب هزینه اثاث‌کشی</h1>
+    <p>پاسخ سوالات را وارد کنید؛ قیمت نهایی به‌صورت شفاف محاسبه می‌شود.</p>
+  </header>
+
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <div class="card">
+    <h2 id="stepTitle"></h2>
+    <div id="errorBox" class="error-box"></div>
+    <form id="stepForm" autocomplete="off"></form>
+    <div class="nav">
+      <button type="button" id="prevBtn" class="btn btn-outline">قبلی</button>
+      <button type="button" id="nextBtn" class="btn btn-primary">بعدی</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ================== تنظیمات هزینه‌ها ==================
+  const PRICE_PER_KM = 152000;             // هر کیلومتر
+  const WORKER_COST = 1000000;             // هر کارگر (۳ ساعت)
+  const FLOOR_COST_PER_HEAVY = 250000;     // هر طبقه برای هر بار سنگین
+  const HEAVY_ITEM_COST = 2500000;         // هر بار سنگین
+  const PACKING_COST_PER_ITEM = 200000;    // هر بسته‌بندی
+  const INSTALL_COST_PER_LOCATION = 2000000; // هر محل نصب/تعمیر
+  const DRIVER_COST_PER_VAN = 1000000;     // هزینه راننده به ازای هر وانت (۳ ساعت)
+  const SMS_NUMBER = '09933395753';
+
+  // ================== وضعیت پاسخ‌ها ==================
+  const state = {
+    distance: '',
+    vans: '',
+    workers: '',
+    originFloor: '',
+    destFloor: '',
+    elevator: '',       // both | origin | dest | none
+    heavyItems: '',
+    packing: '',        // yes | no
+    packingCount: '',
+    install: '',        // yes | no
+    installOrigin: false,
+    installDest: false
+  };
+
+  // ================== مراحل ==================
+  const steps = [
+    { id: 'distance', title: '📏 فاصله مبدا تا مقصد' },
+    { id: 'vans', title: '🚐 تعداد وانت' },
+    { id: 'workers', title: '👷 تعداد کارگر (به‌جز راننده)' },
+    { id: 'floors', title: '🏢 طبقه مبدا و مقصد' },
+    { id: 'elevator', title: '🛗 وضعیت آسانسور' },
+    { id: 'heavyItems', title: '📦 تعداد بار سنگین' },
+    { id: 'packing', title: '📦 بسته‌بندی' },
+    { id: 'install', title: '🔧 خدمات نصب و راه‌اندازی' },
+    { id: 'summary', title: '💵 خلاصه و قیمت نهایی' }
+  ];
+
+  let currentStep = 0;
+
+  const form = document.getElementById('stepForm');
+  const stepTitle = document.getElementById('stepTitle');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const progressFill = document.getElementById('progressFill');
+  const errorBox = document.getElementById('errorBox');
+
+  // ================== توابع کمکی ==================
+  function isValidNonNegative(val) { return val !== '' && !isNaN(parseFloat(val)) && parseFloat(val) >= 0; }
+  function toNumber(val) { const n = parseFloat(val); return isNaN(n) ? 0 : n; }
+  function formatMoney(n) { return new Intl.NumberFormat('fa-IR').format(Math.round(n)) + ' تومان'; }
+  function formatNumber(val) { return new Intl.NumberFormat('fa-IR').format(val); }
+  function esc(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  function showError(msg) { errorBox.textContent = msg; errorBox.style.display = 'block'; }
+  function clearError() { errorBox.textContent = ''; errorBox.style.display = 'none'; }
+  function goToStep(id) { const index = steps.findIndex(s => s.id === id); if (index !== -1) { currentStep = index; renderStep(); } }
+
+  // ================== محاسبه قیمت ==================
+  function calculate() {
+    const distance = toNumber(state.distance);
+    const vans = Math.round(toNumber(state.vans));
+    const workers = Math.round(toNumber(state.workers));
+    const originFloor = Math.round(toNumber(state.originFloor));
+    const destFloor = Math.round(toNumber(state.destFloor));
+    const heavyItems = Math.round(toNumber(state.heavyItems));
+    const packingYes = state.packing === 'yes';
+    const packingCount = packingYes ? Math.round(toNumber(state.packingCount)) : 0;
+    const installYes = state.install === 'yes';
+    const installOrigin = installYes && state.installOrigin;
+    const installDest = installYes && state.installDest;
+
+    // طبقات موثر
+    let effOriginFloor = originFloor;
+    let effDestFloor = destFloor;
+    if (state.elevator === 'both') {
+      effOriginFloor = originFloor > 0 ? 1 : 0;
+      effDestFloor = destFloor > 0 ? 1 : 0;
+    } else if (state.elevator === 'origin') {
+      effOriginFloor = originFloor > 0 ? 1 : 0;
+    } else if (state.elevator === 'dest') {
+      effDestFloor = destFloor > 0 ? 1 : 0;
+    }
+    const totalEffectiveFloors = effOriginFloor + effDestFloor;
+
+    const vanCost = vans * distance * PRICE_PER_KM;
+    const driverCost = vans * DRIVER_COST_PER_VAN;
+    const workerCost = workers * WORKER_COST;
+    const floorCost = totalEffectiveFloors * heavyItems * FLOOR_COST_PER_HEAVY;
+    const heavyCost = heavyItems * HEAVY_ITEM_COST;
+    const packingCost = packingYes ? packingCount * PACKING_COST_PER_ITEM : 0;
+    const installCost = (installOrigin ? INSTALL_COST_PER_LOCATION : 0) + (installDest ? INSTALL_COST_PER_LOCATION : 0);
+    const total = vanCost + driverCost + workerCost + floorCost + heavyCost + packingCost + installCost;
+
+    return {
+      distance, vans, workers, originFloor, destFloor, effOriginFloor, effDestFloor,
+      totalEffectiveFloors, heavyItems, packingYes, packingCount, installYes, installOrigin, installDest,
+      vanCost, driverCost, workerCost, floorCost, heavyCost, packingCost, installCost, total
+    };
+  }
+
+  // ================== ساخت متن پیامک ==================
+  function buildSmsMessage() {
+    const c = calculate();
+    const elevatorText = {
+      'both': 'بله، هر دو',
+      'origin': 'فقط مبدا',
+      'dest': 'فقط مقصد',
+      'none': 'خیر'
+    }[state.elevator] || '—';
+
+    const packingText = c.packingYes ? `بله (${formatNumber(c.packingCount)} بسته)` : 'خیر';
+    const installText = c.installYes ? ((c.installOrigin ? 'مبدا ' : '') + (c.installDest ? 'مقصد' : '')) : 'خیر';
+
+    return `🚚 ثبت سفارش اثاث‌کشی\n` +
+           `----------------------------\n` +
+           `📏 فاصله: ${formatNumber(c.distance)} کیلومتر\n` +
+           `🚐 وانت: ${formatNumber(c.vans)} دستگاه\n` +
+           `👷 کارگر: ${formatNumber(c.workers)} نفر\n` +
+           `🏢 طبقه مبدا: ${formatNumber(c.originFloor)} | مقصد: ${formatNumber(c.destFloor)}\n` +
+           `🛗 آسانسور: ${elevatorText}\n` +
+           `📦 بار سنگین: ${formatNumber(c.heavyItems)} قلم\n` +
+           `📦 بسته‌بندی: ${packingText}\n` +
+           `🔧 خدمات نصب/تعمیر: ${installText}\n` +
+           `----------------------------\n` +
+           `💰 جمع کل: ${formatMoney(c.total)}`;
+  }
+
+  // ================== رندر هر مرحله ==================
+  function renderStep() {
+    clearError();
+    const step = steps[currentStep];
+    stepTitle.textContent = step.title;
+    form.innerHTML = '';
+
+    switch (step.id) {
+      case 'distance':
+        form.innerHTML = `
+          <div class="field">
+            <label>فاصله مبدا تا مقصد (کیلومتر)</label>
+            <input type="number" min="0" step="any" data-field="distance" value="${esc(state.distance)}" placeholder="مثلاً ۱۲">
+          </div>
+          <div class="hint">هر کیلومتر ۱۵۲٬۰۰۰ تومان × تعداد وانت</div>
+        `;
+        break;
+      case 'vans':
+        form.innerHTML = `
+          <div class="field">
+            <label>چند دستگاه وانت نیاز دارید؟</label>
+            <input type="number" min="1" data-field="vans" value="${esc(state.vans)}" placeholder="مثلاً ۱">
+          </div>
+          <div class="hint">هزینه وانت = فاصله × تعداد وانت × ۱۵۲٬۰۰۰</div>
+        `;
+        break;
+      case 'workers':
+        form.innerHTML = `
+          <div class="field">
+            <label>به‌جز راننده، چند کارگر نیاز دارید؟</label>
+            <input type="number" min="0" data-field="workers" value="${esc(state.workers)}" placeholder="مثلاً ۲">
+          </div>
+          <div class="hint">هر کارگر ۱٬۰۰۰٬۰۰۰ تومان (۳ ساعت فعالیت)</div>
+        `;
+        break;
+      case 'floors':
+        form.innerHTML = `
+          <div class="grid-2">
+            <div class="field">
+              <label>طبقه مبدا</label>
+              <input type="number" min="0" data-field="originFloor" value="${esc(state.originFloor)}" placeholder="مثلاً ۳">
+            </div>
+            <div class="field">
+              <label>طبقه مقصد</label>
+              <input type="number" min="0" data-field="destFloor" value="${esc(state.destFloor)}" placeholder="مثلاً ۵">
+            </div>
+          </div>
+          <div class="hint">هر طبقه ۲۵۰٬۰۰۰ تومان به ازای هر بار سنگین</div>
+        `;
+        break;
+      case 'elevator':
+        form.innerHTML = `
+          <div class="field">
+            <label>آیا اجازه استفاده از آسانسور دارید؟</label>
+            <div class="radio-group">
+              <label><input type="radio" name="elevator" data-field="elevator" value="both" ${state.elevator==='both'?'checked':''}> بله، هم مبدا و هم مقصد</label>
+              <label><input type="radio" name="elevator" data-field="elevator" value="origin" ${state.elevator==='origin'?'checked':''}> فقط مبدا</label>
+              <label><input type="radio" name="elevator" data-field="elevator" value="dest" ${state.elevator==='dest'?'checked':''}> فقط مقصد</label>
+              <label><input type="radio" name="elevator" data-field="elevator" value="none" ${state.elevator==='none'?'checked':''}> خیر</label>
+            </div>
+          </div>
+          <div class="hint">در صورت وجود آسانسور، هزینه طبقات فقط یک طبقه محاسبه می‌شود</div>
+        `;
+        break;
+      case 'heavyItems':
+        form.innerHTML = `
+          <div class="field">
+            <label>چند قلم بار سنگین دارید؟</label>
+            <input type="number" min="0" data-field="heavyItems" value="${esc(state.heavyItems)}" placeholder="مثلاً ۳">
+          </div>
+          <div class="hint">مانند مبل سه‌نفره، یخچال، ماشین لباسشویی، کمد. هر بار ۲٬۵۰۰٬۰۰۰ تومان</div>
+        `;
+        break;
+      case 'packing':
+        form.innerHTML = `
+          <div class="field">
+            <label>آیا نیاز به بسته‌بندی دارید؟</label>
+            <div class="radio-group">
+              <label><input type="radio" name="packing" data-field="packing" value="yes" ${state.packing==='yes'?'checked':''}> بله</label>
+              <label><input type="radio" name="packing" data-field="packing" value="no" ${state.packing==='no'?'checked':''}> خیر</label>
+            </div>
+          </div>
+          ${state.packing === 'yes' ? `
+          <div class="field">
+            <label>تعداد بسته‌بندی</label>
+            <input type="number" min="1" data-field="packingCount" value="${esc(state.packingCount)}" placeholder="مثلاً ۵">
+          </div>
+          ` : ''}
+          <div class="hint">هر بسته‌بندی ۲۰۰٬۰۰۰ تومان</div>
+        `;
+        break;
+      case 'install':
+        form.innerHTML = `
+          <div class="field">
+            <label>آیا نیاز به خدمات نصب، تعمیر و راه‌اندازی دارید؟</label>
+            <div class="radio-group">
+              <label><input type="radio" name="install" data-field="install" value="yes" ${state.install==='yes'?'checked':''}> بله</label>
+              <label><input type="radio" name="install" data-field="install" value="no" ${state.install==='no'?'checked':''}> خیر</label>
+            </div>
+          </div>
+          ${state.install === 'yes' ? `
+          <div class="field">
+            <label>محل خدمات (هر محل ۲٬۰۰۰٬۰۰۰ تومان)</label>
+            <div class="checkbox-group">
+              <label><input type="checkbox" data-field="installOrigin" ${state.installOrigin?'checked':''}> در مبدا</label>
+              <label><input type="checkbox" data-field="installDest" ${state.installDest?'checked':''}> در مقصد</label>
+            </div>
+          </div>
+          ` : ''}
+        `;
+        break;
+      case 'summary':
+        renderSummary();
+        break;
+    }
+
+    attachFormEvents();
+    updateNavButtons();
+    updateProgress();
+  }
+
+  function renderSummary() {
+    const c = calculate();
+    const elevatorText = {
+      'both': 'بله، هم مبدا و هم مقصد',
+      'origin': 'فقط مبدا',
+      'dest': 'فقط مقصد',
+      'none': 'خیر'
+    }[state.elevator] || '—';
+
+    form.innerHTML = `
+      <div class="summary">
+        <h3>📋 پاسخ‌های شما</h3>
+        <div class="summary-item">
+          <span>فاصله</span>
+          <span class="value">${formatNumber(c.distance)} کیلومتر</span>
+          <button type="button" class="edit-btn" data-step="distance">ویرایش</button>
+        </div>
+        <div class="summary-item">
+          <span>تعداد وانت</span>
+          <span class="value">${formatNumber(c.vans)} دستگاه</span>
+          <button type="button" class="edit-btn" data-step="vans">ویرایش</button>
+        </div>
+        <div class="summary-item">
+          <span>تعداد کارگر</span>
+          <span class="value">${formatNumber(c.workers)} نفر</span>
+          <button type="button" class="edit-btn" data-step="workers">ویرایش</button>
+        </div>
+        <div class="summary-item">
+          <span>طبقه مبدا / مقصد</span>
+          <span class="value">${formatNumber(c.originFloor)} / ${formatNumber(c.destFloor)}</span>
+          <button type="button" class="edit-btn" data-step="floors">ویرایش</button>
+        </div>
+        <div class="summary-item">
+          <span>آسانسور</span>
+          <span class="value">${elevatorText}</span>
+          <button type="button" class="edit-btn" data-step="elevator">ویرایش</button>
+        </div>
+        <div class="summary-item">
+          <span>بار سنگین</span>
+          <span class="value">${formatNumber(c.heavyItems)} قلم</span>
+          <button type="button" class="edit-btn" data-step="heavyItems">ویرایش</button>
+        </div>
+        <div class="summary-item">
+          <span>بسته‌بندی</span>
+          <span class="value">${c.packingYes ? 'بله — ' + formatNumber(c.packingCount) + ' بسته' : 'خیر'}</span>
+          <button type="button" class="edit-btn" data-step="packing">ویرایش</button>
+        </div>
+        <div class="summary-item">
+          <span>خدمات نصب/تعمیر</span>
+          <span class="value">${c.installYes ? (c.installOrigin ? 'مبدا ' : '') + (c.installDest ? 'مقصد' : '') : 'خیر'}</span>
+          <button type="button" class="edit-btn" data-step="install">ویرایش</button>
+        </div>
+
+        <hr>
+
+        <h3>🧾 ریز قیمت‌ها</h3>
+        <table>
+          <thead><tr><th>شرح</th><th>هزینه</th></tr></thead>
+          <tbody>
+            <tr><td>وانت (${formatNumber(c.distance)} کیلومتر × ${formatNumber(c.vans)} دستگاه × ${formatNumber(PRICE_PER_KM)})</td><td>${formatMoney(c.vanCost)}</td></tr>
+            <tr><td>راننده (${formatNumber(c.vans)} دستگاه × ${formatNumber(DRIVER_COST_PER_VAN)})</td><td>${formatMoney(c.driverCost)}</td></tr>
+            <tr><td>کارگران (${formatNumber(c.workers)} نفر × ${formatNumber(WORKER_COST)})</td><td>${formatMoney(c.workerCost)}</td></tr>
+            <tr><td>طبقات (${formatNumber(c.totalEffectiveFloors)} طبقه موثر × ${formatNumber(c.heavyItems)} بار سنگین × ${formatNumber(FLOOR_COST_PER_HEAVY)})</td><td>${formatMoney(c.floorCost)}</td></tr>
+            <tr><td>بار سنگین (${formatNumber(c.heavyItems)} قلم × ${formatNumber(HEAVY_ITEM_COST)})</td><td>${formatMoney(c.heavyCost)}</td></tr>
+            <tr><td>بسته‌بندی (${formatNumber(c.packingCount)} بسته × ${formatNumber(PACKING_COST_PER_ITEM)})</td><td>${formatMoney(c.packingCost)}</td></tr>
+            <tr><td>خدمات نصب و راه‌اندازی (${c.installOrigin ? 'مبدا ' : ''}${c.installDest ? 'مقصد' : ''})</td><td>${formatMoney(c.installCost)}</td></tr>
+          </tbody>
+        </table>
+
+        <div class="total">💰 جمع کل: ${formatMoney(c.total)}</div>
+
+        <div class="note">
+          ⚠️ هزینه راننده به‌صورت پیش‌فرض ۱٬۰۰۰٬۰۰۰ تومان به‌ازای هر وانت (۳ ساعت) در نظر گرفته شده است.
+        </div>
+
+        <!-- بخش ارسال پیامک -->
+        <div class="sms-section">
+          <h4>📩 ارسال سفارش به مجموعه</h4>
+          <p style="font-size:0.85rem; margin-bottom:0.5rem;">متن پیامک به‌صورت خودکار بر اساس پاسخ‌ها ساخته شده است. می‌توانید آن را ویرایش کنید.</p>
+          <textarea id="smsMessage"></textarea>
+          <button type="button" id="sendSmsBtn" class="sms-btn">ارسال به ${SMS_NUMBER}</button>
+          <p style="font-size:0.75rem; color:#4b5563; margin-top:0.3rem;">با کلیک، برنامه پیامک گوشی با شماره مقصد باز می‌شود؛ فقط دکمه ارسال را بزنید.</p>
+        </div>
+      </div>
+    `;
+
+    // مقداردهی textarea
+    const smsTextarea = document.getElementById('smsMessage');
+    if (smsTextarea) {
+      smsTextarea.value = buildSmsMessage();
+    }
+
+    // رویداد دکمه ارسال
+    const sendBtn = document.getElementById('sendSmsBtn');
+    if (sendBtn) {
+      sendBtn.addEventListener('click', function() {
+        const message = document.getElementById('smsMessage').value.trim();
+        if (!message) {
+          alert('متن پیامک خالی است.');
+          return;
+        }
+        const encoded = encodeURIComponent(message);
+        const smsUrl = `sms:${SMS_NUMBER}?body=${encoded}`;
+        window.location.href = smsUrl;
+      });
+    }
+
+    // رویداد دکمه‌های ویرایش
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+      btn.addEventListener('click', () => goToStep(btn.dataset.step));
+    });
+  }
+
+  // ================== رویدادها ==================
+  function attachFormEvents() {
+    form.addEventListener('input', (e) => {
+      const field = e.target.dataset.field;
+      if (!field) return;
+      if (e.target.type === 'checkbox' || e.target.type === 'radio') return;
+      state[field] = e.target.value;
+    });
+
+    form.addEventListener('change', (e) => {
+      const field = e.target.dataset.field;
+      if (!field) return;
+      if (e.target.type === 'checkbox') {
+        state[field] = e.target.checked;
+      } else if (e.target.type === 'radio') {
+        state[field] = e.target.value;
+        if (field === 'packing' || field === 'install') {
+          renderStep();
+        }
+      } else {
+        state[field] = e.target.value;
+      }
+    });
+
+    form.addEventListener('submit', (e) => e.preventDefault());
+  }
+
+  function updateProgress() {
+    const percent = (currentStep / (steps.length - 1)) * 100;
+    progressFill.style.width = percent + '%';
+  }
+
+  function updateNavButtons() {
+    prevBtn.style.display = currentStep === 0 ? 'none' : 'inline-block';
+    nextBtn.style.display = currentStep === steps.length - 1 ? 'none' : 'inline-block';
+    nextBtn.textContent = currentStep === steps.length - 2 ? 'مشاهده قیمت' : 'بعدی';
+  }
+
+  function validateCurrentStep() {
+    const step = steps[currentStep];
+    const errors = [];
+
+    switch (step.id) {
+      case 'distance':
+        if (!isValidNonNegative(state.distance) || toNumber(state.distance) <= 0) errors.push('لطفاً فاصله را به‌درستی وارد کنید.');
+        break;
+      case 'vans':
+        if (!isValidNonNegative(state.vans) || toNumber(state.vans) <= 0) errors.push('لطفاً تعداد وانت را وارد کنید.');
+        break;
+      case 'workers':
+        if (!isValidNonNegative(state.workers)) errors.push('لطفاً تعداد کارگر را وارد کنید.');
+        break;
+      case 'floors':
+        if (!isValidNonNegative(state.originFloor) || !isValidNonNegative(state.destFloor)) errors.push('لطفاً طبقه مبدا و مقصد را وارد کنید.');
+        break;
+      case 'elevator':
+        if (!state.elevator) errors.push('لطفاً وضعیت آسانسور را انتخاب کنید.');
+        break;
+      case 'heavyItems':
+        if (!isValidNonNegative(state.heavyItems)) errors.push('لطفاً تعداد بار سنگین را وارد کنید.');
+        break;
+      case 'packing':
+        if (!state.packing) errors.push('لطفاً مشخص کنید آیا بسته‌بندی نیاز دارید یا خیر.');
+        else if (state.packing === 'yes' && (!isValidNonNegative(state.packingCount) || toNumber(state.packingCount) <= 0)) errors.push('لطفاً تعداد بسته‌بندی را وارد کنید.');
+        break;
+      case 'install':
+        if (!state.install) errors.push('لطفاً مشخص کنید آیا خدمات نصب نیاز دارید یا خیر.');
+        else if (state.install === 'yes' && !state.installOrigin && !state.installDest) errors.push('حداقل یک محل (مبدا یا مقصد) را برای خدمات انتخاب کنید.');
+        break;
+    }
+
+    if (errors.length > 0) {
+      showError(errors[0]);
+      return false;
+    }
+    return true;
+  }
+
+  nextBtn.addEventListener('click', () => {
+    if (validateCurrentStep()) {
+      if (currentStep < steps.length - 1) {
+        currentStep++;
+        renderStep();
+      }
+    }
+  });
+
+  prevBtn.addEventListener('click', () => {
+    if (currentStep > 0) {
+      currentStep--;
+      renderStep();
+    }
+  });
+
+  // ================== شروع ==================
+  renderStep();
+</script>
+</body>
+</html>
