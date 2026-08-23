@@ -1,1231 +1,355 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>فرم ثبت سفارش حمل بار و محاسبه‌گر هزینه جابجایی</title>
-    <!-- فونت وزیرمتن -->
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;300;400;500;700;900&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --primary: #1e88e5;
-            --primary-dark: #1565c0;
-            --secondary: #00acc1;
-            --bg: #f5f7fa;
-            --card-bg: #ffffff;
-            --text: #212121;
-            --text-light: #616161;
-            --border: #e0e0e0;
-            --success: #43a047;
-            --error: #e53935;
-            --warning: #fb8c00;
-            --radius: 12px;
-            --shadow: 0 2px 12px rgba(0,0,0,0.08);
-            --transition: all 0.3s ease;
-        }
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Vazirmatn', sans-serif;
-        }
-        body {
-            background: var(--bg);
-            color: var(--text);
-            line-height: 1.6;
-            padding: 16px;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        #app {
-            max-width: 800px;
-            width: 100%;
-            background: var(--card-bg);
-            border-radius: var(--radius);
-            box-shadow: var(--shadow);
-            overflow: hidden;
-            padding: 24px;
-            margin: 20px 0;
-        }
-        header {
-            text-align: center;
-            margin-bottom: 24px;
-        }
-        header h1 {
-            font-size: 1.8rem;
-            font-weight: 700;
-            color: var(--primary);
-            margin-bottom: 8px;
-        }
-        header p {
-            color: var(--text-light);
-            font-size: 0.95rem;
-        }
-        /* نوار پیشرفت */
-        .progress-container {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin: 24px 0;
-            position: relative;
-        }
-        .progress-container::before {
-            content: '';
-            position: absolute;
-            top: 50%;
-            right: 0;
-            left: 0;
-            height: 4px;
-            background: var(--border);
-            transform: translateY(-50%);
-            z-index: 0;
-        }
-        .progress-bar-fill {
-            position: absolute;
-            top: 50%;
-            right: 0;
-            height: 4px;
-            background: var(--primary);
-            transform: translateY(-50%);
-            z-index: 1;
-            transition: width 0.4s ease;
-            border-radius: 2px;
-        }
-        .step-indicator {
-            position: relative;
-            z-index: 2;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            cursor: default;
-        }
-        .step-circle {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: var(--card-bg);
-            border: 3px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 0.9rem;
-            color: var(--text-light);
-            transition: var(--transition);
-        }
-        .step-indicator.active .step-circle {
-            border-color: var(--primary);
-            background: var(--primary);
-            color: #fff;
-        }
-        .step-indicator.completed .step-circle {
-            border-color: var(--success);
-            background: var(--success);
-            color: #fff;
-        }
-        .step-label {
-            margin-top: 6px;
-            font-size: 0.75rem;
-            color: var(--text-light);
-            text-align: center;
-        }
-        .step-indicator.active .step-label {
-            color: var(--primary);
-            font-weight: 500;
-        }
-        /* کارت‌های سوال */
-        .step {
-            display: none;
-            animation: fadeIn 0.4s ease;
-        }
-        .step.active {
-            display: block;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .field-group {
-            margin-bottom: 16px;
-        }
-        .field-group label {
-            display: block;
-            font-size: 0.9rem;
-            font-weight: 500;
-            margin-bottom: 6px;
-            color: var(--text);
-        }
-        .field-group label .required {
-            color: var(--error);
-            margin-right: 4px;
-        }
-        .field-group input,
-        .field-group select,
-        .field-group textarea {
-            width: 100%;
-            padding: 10px 12px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            font-size: 0.95rem;
-            transition: var(--transition);
-            background: #fff;
-            color: var(--text);
-        }
-        .field-group input:focus,
-        .field-group select:focus,
-        .field-group textarea:focus {
-            outline: none;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(30,136,229,0.1);
-        }
-        .field-group textarea {
-            resize: vertical;
-            min-height: 80px;
-        }
-        .field-group .error-message {
-            color: var(--error);
-            font-size: 0.8rem;
-            margin-top: 4px;
-            display: none;
-        }
-        .field-group.has-error input,
-        .field-group.has-error select,
-        .field-group.has-error textarea {
-            border-color: var(--error);
-        }
-        .field-group.has-error .error-message {
-            display: block;
-        }
-        .field-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-        }
-        @media (max-width: 600px) {
-            .field-row {
-                grid-template-columns: 1fr;
-                gap: 8px;
-            }
-            #app {
-                padding: 16px;
-            }
-            header h1 {
-                font-size: 1.4rem;
-            }
-        }
-        .conditional-section {
-            border-right: 3px solid var(--secondary);
-            padding-right: 12px;
-            margin-right: 4px;
-            margin-top: 8px;
-            background: #f8fbfe;
-            padding: 12px;
-            border-radius: 8px;
-        }
-        .conditional-section h4 {
-            font-size: 1rem;
-            color: var(--primary-dark);
-            margin-bottom: 12px;
-        }
-        .navigation {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 24px;
-            gap: 12px;
-        }
-        .btn {
-            padding: 10px 24px;
-            border: none;
-            border-radius: 8px;
-            font-size: 0.95rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: var(--transition);
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .btn-primary {
-            background: var(--primary);
-            color: #fff;
-        }
-        .btn-primary:hover {
-            background: var(--primary-dark);
-        }
-        .btn-outline {
-            background: transparent;
-            border: 1px solid var(--border);
-            color: var(--text);
-        }
-        .btn-outline:hover {
-            background: #f0f0f0;
-        }
-        .btn-success {
-            background: var(--success);
-            color: #fff;
-        }
-        .btn-success:hover {
-            background: #2e7d32;
-        }
-        .btn-warning {
-            background: var(--warning);
-            color: #fff;
-        }
-        .btn-warning:hover {
-            background: #e65100;
-        }
-        .btn:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-        /* پیش‌فاکتور */
-        #invoiceSection {
-            display: none;
-            animation: fadeIn 0.5s ease;
-        }
-        #invoiceSection.visible {
-            display: block;
-        }
-        .invoice-header {
-            text-align: center;
-            margin-bottom: 20px;
-            color: var(--primary);
-            font-size: 1.5rem;
-            font-weight: 700;
-        }
-        .invoice-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 20px;
-        }
-        .invoice-table th,
-        .invoice-table td {
-            padding: 12px;
-            text-align: right;
-            border-bottom: 1px solid var(--border);
-        }
-        .invoice-table th {
-            background: #f0f4f8;
-            font-weight: 700;
-            color: var(--text);
-        }
-        .invoice-table tr.total-row td {
-            font-weight: 700;
-            font-size: 1.1rem;
-            background: #e3f2fd;
-        }
-        .edit-btn {
-            background: none;
-            border: none;
-            color: var(--primary);
-            cursor: pointer;
-            font-size: 0.85rem;
-            text-decoration: underline;
-            padding: 0 4px;
-        }
-        .edit-btn:hover {
-            color: var(--primary-dark);
-        }
-        .sms-box {
-            background: #f8f9fa;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 16px;
-            margin-top: 20px;
-        }
-        .sms-box textarea {
-            width: 100%;
-            min-height: 120px;
-            padding: 10px;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            font-size: 0.9rem;
-            font-family: 'Vazirmatn', monospace;
-            background: #fff;
-            margin-bottom: 12px;
-            resize: vertical;
-        }
-        .sms-actions {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-        .hidden {
-            display: none !important;
-        }
-        .text-center {
-            text-align: center;
-        }
-        .mt-2 {
-            margin-top: 16px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>باربری آنلاین | محاسبه هزینه با گوگل مپ</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-dark: #1e3a8a;
+      --primary-light: #3b82f6;
+      --accent: #f59e0b;
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-light: #64748b;
+      --border: #e2e8f0;
+      --success: #10b981;
+      --danger: #ef4444;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      --radius: 16px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Vazirmatn', sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    .container { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
+    header { background: var(--card); box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; padding: 15px 20px; flex-wrap: wrap; gap: 10px; }
+    .logo { font-size: 24px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    .logo span { color: var(--accent); }
+    nav ul { display: flex; list-style: none; gap: 25px; flex-wrap: wrap; }
+    nav a { text-decoration: none; color: var(--text); font-weight: 600; font-size: 15px; transition: color 0.3s; }
+    nav a:hover { color: var(--primary); }
+    .phone { font-weight: 700; color: var(--primary); background: #eff6ff; padding: 8px 16px; border-radius: 50px; font-size: 14px; }
+    .hero { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: #fff; text-align: center; padding: 50px 20px; border-radius: 0 0 30px 30px; margin-bottom: 20px; }
+    .hero h1 { font-size: 32px; font-weight: 800; margin-bottom: 10px; }
+    .hero p { font-size: 16px; opacity: 0.9; }
+    .calculator-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 25px; margin-top: -50px; position: relative; z-index: 10; }
+    .calculator-card h2 { text-align: center; color: var(--primary-dark); margin-bottom: 20px; }
+    .form-row { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 15px; }
+    .form-group { flex: 1; min-width: 200px; }
+    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+    input, select { width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 15px; background: #fafafa; transition: all 0.3s; outline: none; font-family: inherit; }
+    input:focus, select:focus { border-color: var(--primary-light); background: #fff; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+    .checkbox-group { display: flex; gap: 15px; flex-wrap: wrap; margin: 10px 0; }
+    .checkbox-item { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .btn { background: var(--primary); color: #fff; border: none; padding: 14px; font-size: 18px; font-weight: 700; border-radius: 10px; cursor: pointer; transition: all 0.3s; width: 100%; margin-top: 10px; }
+    .btn:hover { background: var(--primary-dark); transform: translateY(-2px); }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .result-card { margin-top: 25px; background: #f8fafc; border-radius: 12px; padding: 20px; display: none; border: 1px solid #e2e8f0; }
+    .result-card.show { display: block; animation: fadeIn 0.5s; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .result-price { font-size: 32px; font-weight: 800; color: var(--primary-dark); text-align: center; }
+    .result-price small { font-size: 16px; color: var(--text-light); }
+    .info-badge { display: inline-block; background: #eff6ff; color: var(--primary); padding: 4px 12px; border-radius: 20px; font-size: 13px; margin: 3px; }
+    .breakdown { background: #fff; border-radius: 10px; padding: 15px; margin-top: 15px; }
+    .breakdown-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #e2e8f0; font-size: 14px; }
+    .breakdown-item:last-child { border-bottom: none; font-weight: 700; color: var(--primary-dark); }
+    .error-message { color: var(--danger); text-align: center; margin-top: 10px; display: none; }
+    .loading { text-align: center; margin: 10px 0; display: none; }
+    .spinner { border: 3px solid #e2e8f0; border-top: 3px solid var(--primary); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 0 auto; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    footer { background: #1e293b; color: #fff; text-align: center; padding: 25px; margin-top: 40px; }
+    footer a { color: #93c5fd; text-decoration: none; }
+    .note { font-size: 12px; color: var(--text-light); margin-top: 5px; }
+  </style>
 </head>
 <body>
-    <div id="app">
-        <header>
-            <h1>🚚 فرم ثبت سفارش حمل بار</h1>
-            <p>محاسبه‌گر هزینه جابجایی</p>
-        </header>
-
-        <!-- نوار پیشرفت -->
-        <div class="progress-container" id="progressContainer">
-            <div class="progress-bar-fill" id="progressFill" style="width: 0%;"></div>
-            <div class="step-indicator" data-step="1">
-                <div class="step-circle">۱</div>
-                <div class="step-label">فرستنده</div>
-            </div>
-            <div class="step-indicator" data-step="2">
-                <div class="step-circle">۲</div>
-                <div class="step-label">گیرنده</div>
-            </div>
-            <div class="step-indicator" data-step="3">
-                <div class="step-circle">۳</div>
-                <div class="step-label">مشخصات مرسوله</div>
-            </div>
-            <div class="step-indicator" data-step="4">
-                <div class="step-circle">۴</div>
-                <div class="step-label">هزینه‌ها</div>
-            </div>
-        </div>
-
-        <!-- فرم -->
-        <form id="mainForm" onsubmit="return false;">
-            <!-- مرحله ۱ -->
-            <section class="step active" data-step="1">
-                <h2 style="margin-bottom: 16px; color: var(--primary);">اطلاعات فرستنده</h2>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>نام فرستنده <span class="required">*</span></label>
-                        <input type="text" id="f_sender_name" data-required="true" placeholder="نام">
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                    <div class="field-group">
-                        <label>نام خانوادگی فرستنده <span class="required">*</span></label>
-                        <input type="text" id="f_sender_family" data-required="true" placeholder="نام خانوادگی">
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                </div>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>موبایل فرستنده <span class="required">*</span></label>
-                        <input type="tel" id="f_sender_mobile" data-required="true" data-mobile="true" placeholder="۰۹xxxxxxxxx">
-                        <div class="error-message">شماره موبایل معتبر نیست</div>
-                    </div>
-                    <div class="field-group">
-                        <label>تلفن ثابت فرستنده (اختیاری)</label>
-                        <input type="tel" id="f_sender_phone" placeholder="۰۲۱xxxxxxxx">
-                    </div>
-                </div>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>کشور فرستنده <span class="required">*</span></label>
-                        <input type="text" id="f_sender_country" data-required="true" placeholder="کشور">
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                    <div class="field-group">
-                        <label>استان فرستنده <span class="required">*</span></label>
-                        <input type="text" id="f_sender_province" data-required="true" placeholder="استان">
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                </div>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>شهر فرستنده <span class="required">*</span></label>
-                        <input type="text" id="f_sender_city" data-required="true" placeholder="شهر">
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                    <div class="field-group">
-                        <label>پلاک فرستنده (اختیاری)</label>
-                        <input type="text" id="f_sender_plaque" placeholder="پلاک">
-                    </div>
-                </div>
-                <div class="field-group">
-                    <label>آدرس دقیق فرستنده <span class="required">*</span></label>
-                    <textarea id="f_sender_address" data-required="true" placeholder="آدرس کامل"></textarea>
-                    <div class="error-message">این فیلد الزامی است</div>
-                </div>
-            </section>
-
-            <!-- مرحله ۲ -->
-            <section class="step" data-step="2">
-                <h2 style="margin-bottom: 16px; color: var(--primary);">اطلاعات گیرنده</h2>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>نام گیرنده <span class="required">*</span></label>
-                        <input type="text" id="f_receiver_name" data-required="true" placeholder="نام">
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                    <div class="field-group">
-                        <label>نام خانوادگی گیرنده <span class="required">*</span></label>
-                        <input type="text" id="f_receiver_family" data-required="true" placeholder="نام خانوادگی">
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                </div>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>موبایل گیرنده <span class="required">*</span></label>
-                        <input type="tel" id="f_receiver_mobile" data-required="true" data-mobile="true" placeholder="۰۹xxxxxxxxx">
-                        <div class="error-message">شماره موبایل معتبر نیست</div>
-                    </div>
-                    <div class="field-group">
-                        <label>تلفن ثابت گیرنده (اختیاری)</label>
-                        <input type="tel" id="f_receiver_phone" placeholder="۰۲۱xxxxxxxx">
-                    </div>
-                </div>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>کشور گیرنده <span class="required">*</span></label>
-                        <input type="text" id="f_receiver_country" data-required="true" placeholder="کشور">
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                    <div class="field-group">
-                        <label>استان گیرنده <span class="required">*</span></label>
-                        <input type="text" id="f_receiver_province" data-required="true" placeholder="استان">
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                </div>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>شهر گیرنده <span class="required">*</span></label>
-                        <input type="text" id="f_receiver_city" data-required="true" placeholder="شهر">
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                    <div class="field-group">
-                        <label>پلاک گیرنده (اختیاری)</label>
-                        <input type="text" id="f_receiver_plaque" placeholder="پلاک">
-                    </div>
-                </div>
-                <div class="field-group">
-                    <label>آدرس دقیق گیرنده <span class="required">*</span></label>
-                    <textarea id="f_receiver_address" data-required="true" placeholder="آدرس کامل"></textarea>
-                    <div class="error-message">این فیلد الزامی است</div>
-                </div>
-            </section>
-
-            <!-- مرحله ۳ -->
-            <section class="step" data-step="3">
-                <h2 style="margin-bottom: 16px; color: var(--primary);">مشخصات کلی مرسوله</h2>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>نوع خدمت مرسوله چیست؟ <span class="required">*</span></label>
-                        <select id="f_service_type" data-required="true">
-                            <option value="">انتخاب کنید</option>
-                            <option value="عادی">عادی</option>
-                            <option value="فوری">فوری</option>
-                            <option value="ویژه">ویژه</option>
-                        </select>
-                        <div class="error-message">لطفاً نوع خدمت را انتخاب کنید</div>
-                    </div>
-                    <div class="field-group">
-                        <label>نام مرسوله <span class="required">*</span></label>
-                        <input type="text" id="f_parcel_name" data-required="true" placeholder="مثلاً کالای الکترونیکی">
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                </div>
-                <div class="field-group">
-                    <label>نوع مرسوله چیست؟ <span class="required">*</span></label>
-                    <select id="f_parcel_type" data-required="true">
-                        <option value="">انتخاب کنید</option>
-                        <option value="جامد">جامد</option>
-                        <option value="مایع">مایع</option>
-                        <option value="فله">فله</option>
-                    </select>
-                    <div class="error-message">لطفاً نوع مرسوله را انتخاب کنید</div>
-                </div>
-
-                <!-- بخش جامد -->
-                <div id="solidSection" class="conditional-section hidden">
-                    <h4>جزئیات محموله جامد</h4>
-                    <div class="field-row">
-                        <div class="field-group">
-                            <label>نوع مرسوله جامد چیست؟ <span class="required">*</span></label>
-                            <select id="f_solid_type" data-required="true">
-                                <option value="">انتخاب کنید</option>
-                                <option value="غذایی">غذایی</option>
-                                <option value="دارویی">دارویی</option>
-                                <option value="کشاورزی">کشاورزی</option>
-                                <option value="صنعتی">صنعتی</option>
-                                <option value="سایر">سایر</option>
-                            </select>
-                            <div class="error-message">لطفاً نوع جامد را انتخاب کنید</div>
-                        </div>
-                        <div class="field-group" id="solid_type_other_group" style="display:none;">
-                            <label>توضیحات نام غیره (مرسوله جامد) <span class="required">*</span></label>
-                            <input type="text" id="f_solid_type_other" placeholder="توضیحات">
-                            <div class="error-message">این فیلد الزامی است</div>
-                        </div>
-                    </div>
-                    <div class="field-group">
-                        <label>آیا محموله جامد غذایی/دارویی/کشاورزی به ماشین یخچال‌دار نیاز دارد؟ <span class="required">*</span></label>
-                        <select id="f_solid_refrigerated" data-required="true">
-                            <option value="">انتخاب کنید</option>
-                            <option value="بله">بله</option>
-                            <option value="خیر">خیر</option>
-                        </select>
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                    <h4 style="margin-top:16px;">بسته‌بندی محموله جامد</h4>
-                    <div class="field-row">
-                        <div class="field-group">
-                            <label>۱- نوع بسته‌بندی محصول جامد <span class="required">*</span></label>
-                            <select id="f_packaging_type1" data-required="true">
-                                <option value="">انتخاب کنید</option>
-                                <option value="جعبه">جعبه</option>
-                                <option value="کیسه">کیسه</option>
-                                <option value="گونی">گونی</option>
-                                <option value="جامبوبگ">جامبوبگ</option>
-                                <option value="پالت">پالت</option>
-                                <option value="سبد">سبد</option>
-                                <option value="سایر">سایر</option>
-                            </select>
-                            <div class="error-message">این فیلد الزامی است</div>
-                        </div>
-                        <div class="field-group">
-                            <label>۲- نوع بسته‌بندی محصول جامد <span class="required">*</span></label>
-                            <select id="f_packaging_type2" data-required="true">
-                                <option value="">انتخاب کنید</option>
-                                <option value="جعبه">جعبه</option>
-                                <option value="کیسه">کیسه</option>
-                                <option value="گونی">گونی</option>
-                                <option value="جامبوبگ">جامبوبگ</option>
-                                <option value="پالت">پالت</option>
-                                <option value="سبد">سبد</option>
-                                <option value="سایر">سایر</option>
-                            </select>
-                            <div class="error-message">این فیلد الزامی است</div>
-                        </div>
-                    </div>
-                    <div class="field-group" id="packaging_other_group" style="display:none;">
-                        <label>توضیحات نام غیره (نوع بسته‌بندی) <span class="required">*</span></label>
-                        <input type="text" id="f_packaging_other" placeholder="توضیحات">
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                    <div class="field-row">
-                        <div class="field-group">
-                            <label>مقدار وزن تقریبی کل محموله جامد (کیلوگرم) <span class="required">*</span></label>
-                            <input type="number" id="f_solid_total_weight" data-required="true" min="0" step="any">
-                            <div class="error-message">مقدار صحیح وارد کنید</div>
-                        </div>
-                        <div class="field-group">
-                            <label>مقدار وزن تقریبی محموله جامد هر خودرو (کیلوگرم) (اختیاری)</label>
-                            <input type="number" id="f_solid_weight_per_vehicle" min="0" step="any">
-                        </div>
-                    </div>
-                    <div class="field-row">
-                        <div class="field-group">
-                            <label>مقدار وزن هر بسته مرسوله جامد (کیلوگرم) (اختیاری)</label>
-                            <input type="number" id="f_solid_weight_per_package" min="0" step="any">
-                        </div>
-                        <div class="field-group">
-                            <label>مقدار تعداد هر کیسه/جامبوبگ/گونی/پلاستیک/سبد/پالت در هر خودرو (اختیاری)</label>
-                            <input type="number" id="f_solid_count_per_vehicle" min="0" step="any">
-                        </div>
-                    </div>
-                    <div class="field-row">
-                        <div class="field-group">
-                            <label>ابعاد هر جعبه (سانتی‌متر) در هر خودرو (اختیاری)</label>
-                            <input type="text" id="f_solid_box_dimensions" placeholder="مثلاً 30*40*50">
-                        </div>
-                        <div class="field-group">
-                            <label>ابعاد هر سبد (سانتی‌متر) در هر خودرو (اختیاری)</label>
-                            <input type="text" id="f_solid_basket_dimensions" placeholder="مثلاً 40*50*60">
-                        </div>
-                    </div>
-                    <div class="field-group">
-                        <label>ابعاد هر پالت (سانتی‌متر) در هر خودرو (اختیاری)</label>
-                        <input type="text" id="f_solid_pallet_dimensions" placeholder="مثلاً 100*120*150">
-                    </div>
-                    <div class="field-row">
-                        <div class="field-group">
-                            <label>۱- آیا پالت یا جعبه محموله جامد شما دیوار و درب دارد و قابلیت استقرار بار روی آن هست؟ <span class="required">*</span></label>
-                            <select id="f_solid_pallet_wall1" data-required="true">
-                                <option value="">انتخاب کنید</option>
-                                <option value="بله">بله</option>
-                                <option value="خیر">خیر</option>
-                            </select>
-                            <div class="error-message">این فیلد الزامی است</div>
-                        </div>
-                        <div class="field-group">
-                            <label>۲- آیا پالت یا جعبه محموله جامد شما دیوار و درب دارد و قابلیت استقرار بار روی آن هست؟ <span class="required">*</span></label>
-                            <select id="f_solid_pallet_wall2" data-required="true">
-                                <option value="">انتخاب کنید</option>
-                                <option value="بله">بله</option>
-                                <option value="خیر">خیر</option>
-                            </select>
-                            <div class="error-message">این فیلد الزامی است</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- بخش فله -->
-                <div id="bulkSection" class="conditional-section hidden">
-                    <h4>جزئیات محموله فله</h4>
-                    <div class="field-group">
-                        <label>نوع محموله فله <span class="required">*</span></label>
-                        <select id="f_bulk_type" data-required="true">
-                            <option value="">انتخاب کنید</option>
-                            <option value="ماشین‌آلات">ماشین‌آلات</option>
-                            <option value="مواد اولیه">مواد اولیه</option>
-                            <option value="سایر">سایر</option>
-                        </select>
-                        <div class="error-message">لطفاً نوع فله را انتخاب کنید</div>
-                    </div>
-                    <div class="field-group">
-                        <label>ابعاد ماشین‌آلات بزرگ مرسوله فله در هر خودرو (سانتی‌متر) (اختیاری)</label>
-                        <input type="text" id="f_bulk_machine_dimensions" placeholder="مثلاً 200*150*180">
-                    </div>
-                    <div class="field-group">
-                        <label>مقدار وزن تقریبی کل محموله جامد فله (کیلوگرم) (اختیاری)</label>
-                        <input type="number" id="f_bulk_total_weight" min="0" step="any">
-                    </div>
-                </div>
-            </section>
-
-            <!-- مرحله ۴ -->
-            <section class="step" data-step="4">
-                <h2 style="margin-bottom: 16px; color: var(--primary);">مرسوله اثاثیه منزل و ادارات (محاسبه هزینه)</h2>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>نوع خودرو <span class="required">*</span></label>
-                        <select id="f_vehicle_type" data-required="true">
-                            <option value="">انتخاب کنید</option>
-                            <option value="وانت">وانت</option>
-                            <option value="خاور">خاور</option>
-                            <option value="کامیونت">کامیونت</option>
-                            <option value="کامیون">کامیون</option>
-                            <option value="تریلی">تریلی</option>
-                            <option value="سایر">سایر</option>
-                        </select>
-                        <div class="error-message">لطفاً نوع خودرو را انتخاب کنید</div>
-                    </div>
-                    <div class="field-group">
-                        <label>تعداد خودرو <span class="required">*</span></label>
-                        <input type="number" id="f_vans" data-required="true" min="1" step="1">
-                        <div class="error-message">حداقل ۱ خودرو الزامی است</div>
-                    </div>
-                </div>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>فاصله مبدا تا مقصد (کیلومتر) <span class="required">*</span></label>
-                        <input type="number" id="f_distance" data-required="true" min="0.1" step="any">
-                        <div class="error-message">فاصله باید بزرگ‌تر از صفر باشد</div>
-                    </div>
-                    <div class="field-group">
-                        <label>تعداد کارگر (به‌جز راننده) <span class="required">*</span></label>
-                        <input type="number" id="f_workers" data-required="true" min="1" step="1">
-                        <div class="error-message">حداقل ۱ کارگر الزامی است</div>
-                    </div>
-                </div>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>تعداد ساعت مورد نیاز (پیش‌فرض ۳) (اختیاری)</label>
-                        <input type="number" id="f_hours" min="1" step="1" value="3">
-                    </div>
-                    <div class="field-group">
-                        <label>طبقه حمل بار مبدا <span class="required">*</span></label>
-                        <input type="number" id="f_origin_floor" data-required="true" min="0" step="1" value="0">
-                        <div class="error-message">طبقه نمی‌تواند منفی باشد</div>
-                    </div>
-                </div>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>طبقه حمل بار مقصد <span class="required">*</span></label>
-                        <input type="number" id="f_dest_floor" data-required="true" min="0" step="1" value="0">
-                        <div class="error-message">طبقه نمی‌تواند منفی باشد</div>
-                    </div>
-                    <div class="field-group">
-                        <label>آیا ساختمان مبدا آسانسور حمل بار دارد؟ <span class="required">*</span></label>
-                        <select id="f_origin_elevator" data-required="true">
-                            <option value="">انتخاب کنید</option>
-                            <option value="بله">بله</option>
-                            <option value="خیر">خیر</option>
-                        </select>
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                </div>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>آیا ساختمان مقصد آسانسور حمل بار دارد؟ <span class="required">*</span></label>
-                        <select id="f_dest_elevator" data-required="true">
-                            <option value="">انتخاب کنید</option>
-                            <option value="بله">بله</option>
-                            <option value="خیر">خیر</option>
-                        </select>
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                    <div class="field-group">
-                        <label>تعداد بارهای سنگین <span class="required">*</span></label>
-                        <input type="number" id="f_heavy_items" data-required="true" min="0" step="1" value="0">
-                        <div class="error-message">عدد وارد کنید (صفر یا بیشتر)</div>
-                    </div>
-                </div>
-                <div class="field-row">
-                    <div class="field-group">
-                        <label>آیا نیاز به تجهیزات بسته‌بندی بارهای منزل و اداری دارید؟ <span class="required">*</span></label>
-                        <select id="f_packaging_needed" data-required="true">
-                            <option value="">انتخاب کنید</option>
-                            <option value="بله">بله</option>
-                            <option value="خیر">خیر</option>
-                        </select>
-                        <div class="error-message">این فیلد الزامی است</div>
-                    </div>
-                    <div class="field-group" id="packaging_count_group" style="display:none;">
-                        <label>تعداد بسته‌بندی مورد نیاز <span class="required">*</span></label>
-                        <input type="number" id="f_packaging_count" min="1" step="1">
-                        <div class="error-message">در صورت نیاز، تعداد را وارد کنید</div>
-                    </div>
-                </div>
-                <div class="field-group">
-                    <label>به چه تجهیزات و امکاناتی جهت بسته‌بندی اثاثیه نیاز دارید؟ (اختیاری)</label>
-                    <textarea id="f_packaging_details" placeholder="توضیحات"></textarea>
-                </div>
-                <div class="field-group">
-                    <label>آیا به تعمیرات، خدمات نصب، لوله‌کشی، سیم‌کشی یا دیگر خدمات ساختمانی پیش/پس از اسباب‌کشی نیاز دارید؟ <span class="required">*</span></label>
-                    <select id="f_services_needed" data-required="true">
-                        <option value="">انتخاب کنید</option>
-                        <option value="خیر">خیر</option>
-                        <option value="فقط مبدا">فقط مبدا</option>
-                        <option value="فقط مقصد">فقط مقصد</option>
-                        <option value="هر دو">هر دو</option>
-                    </select>
-                    <div class="error-message">این فیلد الزامی است</div>
-                </div>
-                <div class="field-group">
-                    <label>آیا به چیدمان اثاثیه در منزل نیز نیاز دارید؟ (اختیاری)</label>
-                    <select id="f_arrangement_needed">
-                        <option value="خیر">خیر</option>
-                        <option value="بله">بله</option>
-                    </select>
-                </div>
-            </section>
-        </form>
-
-        <!-- پیش‌فاکتور -->
-        <section id="invoiceSection">
-            <div class="invoice-header">🧾 پیش‌فاکتور هزینه‌ها</div>
-            <table class="invoice-table" id="invoiceTable">
-                <thead>
-                    <tr>
-                        <th>شرح</th>
-                        <th>مبلغ (تومان)</th>
-                        <th>ویرایش</th>
-                    </tr>
-                </thead>
-                <tbody id="invoiceBody">
-                    <!-- ردیف‌ها توسط JS ساخته می‌شوند -->
-                </tbody>
-            </table>
-            <div class="sms-box">
-                <h3 style="margin-bottom: 10px;">متن آماده پیامک</h3>
-                <textarea id="smsText" readonly></textarea>
-                <div class="sms-actions">
-                    <a id="smsLink" href="#" class="btn btn-success" style="text-decoration: none;">
-                        📱 ارسال به مجموعه
-                    </a>
-                    <button class="btn btn-warning" id="btnRecalculate">🔄 محاسبه مجدد</button>
-                    <button class="btn btn-outline" id="btnBackToForm">✏️ ویرایش اطلاعات</button>
-                </div>
-            </div>
-        </section>
-
-        <!-- دکمه‌های ناوبری -->
-        <div class="navigation" id="navButtons">
-            <button class="btn btn-outline" id="btnPrev" style="visibility: hidden;">قبلی</button>
-            <button class="btn btn-primary" id="btnNext">بعدی</button>
-        </div>
+  <header>
+    <div class="container header-inner">
+      <div class="logo">🚛 بار<span>یار</span></div>
+      <nav>
+        <ul>
+          <li><a href="#calculator">محاسبه هزینه</a></li>
+          <li><a href="#how">راهنما</a></li>
+        </ul>
+      </nav>
+      <div class="phone">📞 ۰۲۱-۹۱۰۰۰۰۰۰</div>
     </div>
+  </header>
 
-    <script>
-        (function() {
-            // ---------- متغیرها ----------
-            let currentStep = 1;
-            const totalSteps = 4;
-            let invoiceVisible = false;
+  <section class="hero">
+    <h1>محاسبه آنلاین هزینه حمل بار</h1>
+    <p>با استفاده از گوگل مپ، فاصله دقیق بین هر دو نقطه را محاسبه کنید</p>
+  </section>
 
-            // ---------- عناصر DOM ----------
-            const steps = document.querySelectorAll('.step');
-            const progressFill = document.getElementById('progressFill');
-            const stepIndicators = document.querySelectorAll('.step-indicator');
-            const btnPrev = document.getElementById('btnPrev');
-            const btnNext = document.getElementById('btnNext');
-            const navButtons = document.getElementById('navButtons');
-            const invoiceSection = document.getElementById('invoiceSection');
-            const invoiceBody = document.getElementById('invoiceBody');
-            const smsText = document.getElementById('smsText');
-            const smsLink = document.getElementById('smsLink');
-            const btnRecalculate = document.getElementById('btnRecalculate');
-            const btnBackToForm = document.getElementById('btnBackToForm');
+  <section id="calculator" class="container">
+    <div class="calculator-card">
+      <h2>🚚 فرم محاسبه هزینه</h2>
+      <form id="freightForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label>مبدا (شهر یا آدرس)</label>
+            <input type="text" id="originInput" placeholder="مثلاً تهران، خیابان آزادی" required>
+          </div>
+          <div class="form-group">
+            <label>مقصد (شهر یا آدرس)</label>
+            <input type="text" id="destInput" placeholder="مثلاً مشهد، بلوار وکیل‌آباد" required>
+          </div>
+        </div>
 
-            // فیلدهای شرطی
-            const parcelType = document.getElementById('f_parcel_type');
-            const solidSection = document.getElementById('solidSection');
-            const bulkSection = document.getElementById('bulkSection');
-            const solidType = document.getElementById('f_solid_type');
-            const solidTypeOtherGroup = document.getElementById('solid_type_other_group');
-            const packagingType1 = document.getElementById('f_packaging_type1');
-            const packagingType2 = document.getElementById('f_packaging_type2');
-            const packagingOtherGroup = document.getElementById('packaging_other_group');
-            const packagingNeeded = document.getElementById('f_packaging_needed');
-            const packagingCountGroup = document.getElementById('packaging_count_group');
+        <div class="form-row">
+          <div class="form-group">
+            <label>نوع وسیله نقلیه</label>
+            <select id="vehicleType">
+              <option value="van">وانت (۱ تن)</option>
+              <option value="nissan">نیسان (۲ تن)</option>
+              <option value="khavar">خاور (۵ تن)</option>
+              <option value="single_truck" selected>کامیون تک (۱۰ تن)</option>
+              <option value="jumbo_truck">کامیون جفت (۲۰ تن)</option>
+              <option value="trailer">تریلی (۲۵ تن)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>نوع بار</label>
+            <select id="cargoType">
+              <option value="normal">بار معمولی</option>
+              <option value="fragile">شکستنی</option>
+              <option value="heavy">سنگین</option>
+              <option value="liquid">مایعات</option>
+              <option value="dangerous">خطرناک</option>
+              <option value="perishable">فاسدشدنی</option>
+              <option value="bulk">فلّه</option>
+            </select>
+          </div>
+        </div>
 
-            // ---------- توابع کمکی ----------
-            function showStep(step) {
-                steps.forEach(s => s.classList.remove('active'));
-                const target = document.querySelector(`.step[data-step="${step}"]`);
-                if (target) target.classList.add('active');
-                currentStep = step;
-                updateProgress();
-                updateNavButtons();
+        <div class="form-row">
+          <div class="form-group">
+            <label>وزن بار (کیلوگرم)</label>
+            <input type="number" id="weight" min="1" max="30000" value="1000" required>
+          </div>
+          <div class="form-group">
+            <label>طول (سانتی‌متر)</label>
+            <input type="number" id="length" min="1" max="1500" value="100" required>
+          </div>
+          <div class="form-group">
+            <label>عرض (سانتی‌متر)</label>
+            <input type="number" id="width" min="1" max="300" value="80" required>
+          </div>
+          <div class="form-group">
+            <label>ارتفاع (سانتی‌متر)</label>
+            <input type="number" id="height" min="1" max="300" value="80" required>
+          </div>
+        </div>
+
+        <div class="checkbox-group">
+          <label class="checkbox-item"><input type="checkbox" id="insurance"> بیمه بار (+۱۵٪)</label>
+          <label class="checkbox-item"><input type="checkbox" id="packing"> بسته‌بندی (+۲۰٪)</label>
+          <label class="checkbox-item"><input type="checkbox" id="express"> ارسال فوری (+۵۰٪)</label>
+        </div>
+
+        <button type="submit" class="btn" id="submitBtn">محاسبه هزینه</button>
+        <div class="loading" id="loading"><div class="spinner"></div><p>در حال دریافت فاصله از گوگل مپ...</p></div>
+        <div class="error-message" id="errorMsg"></div>
+      </form>
+
+      <div class="result-card" id="resultCard">
+        <div style="text-align: center;">
+          <div style="font-size:18px; color:var(--text-light);">هزینه تقریبی حمل بار</div>
+          <div class="result-price" id="totalPrice">۰ تومان</div>
+          <div>
+            <span class="info-badge" id="distanceBadge"></span>
+            <span class="info-badge" id="durationBadge"></span>
+            <span class="info-badge" id="weightBadge"></span>
+          </div>
+        </div>
+        <div class="breakdown" id="breakdown"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="container" style="padding: 40px 20px;">
+    <h2 style="text-align:center; margin-bottom:20px;">راهنمای استفاده</h2>
+    <p style="text-align:center; color:var(--text-light);">
+      مبدا و مقصد را به صورت نام شهر یا آدرس کامل وارد کنید. دکمه محاسبه را بزنید تا فاصله و زمان دقیق از گوگل مپ دریافت شود و هزینه بر اساس آن محاسبه گردد.
+    </p>
+  </section>
+
+  <footer>
+    <div class="container">
+      <p>© ۱۴۰۳ بار‌یار | تمامی حقوق محفوظ است.</p>
+      <p>تماس: <a href="tel:02191000000">۰۲۱-۹۱۰۰۰۰۰۰</a></p>
+    </div>
+  </footer>
+
+  <!-- بارگذاری گوگل مپ -->
+  <script async defer
+    src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY&libraries=places">
+  </script>
+
+  <script>
+    // ==================== تنظیمات ====================
+    // ⚠️ کلید API گوگل مپ خود را در خط زیر قرار دهید
+    const GOOGLE_MAPS_API_KEY = 'YOUR_GOOGLE_MAPS_API_KEY'; // ← جایگزین کنید
+
+    // ==================== ضرایب و نرخ‌ها ====================
+    const vehicleRates = {
+      van: { perKm: 800, perKg: 2000, capacity: 1000, speed: 60 },
+      nissan: { perKm: 1200, perKg: 1800, capacity: 2000, speed: 55 },
+      khavar: { perKm: 2000, perKg: 1500, capacity: 5000, speed: 50 },
+      single_truck: { perKm: 3500, perKg: 1200, capacity: 10000, speed: 45 },
+      jumbo_truck: { perKm: 5000, perKg: 1000, capacity: 20000, speed: 40 },
+      trailer: { perKm: 7000, perKg: 900, capacity: 25000, speed: 35 }
+    };
+    const cargoFactors = {
+      normal: 1, fragile: 1.4, heavy: 1.6, liquid: 1.5,
+      dangerous: 2.0, perishable: 1.7, bulk: 1.3
+    };
+    const serviceFactors = { insurance: 1.15, packing: 1.20, express: 1.50 };
+
+    // ==================== DOM Elements ====================
+    const originInput = document.getElementById('originInput');
+    const destInput = document.getElementById('destInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const loadingDiv = document.getElementById('loading');
+    const errorMsg = document.getElementById('errorMsg');
+    const resultCard = document.getElementById('resultCard');
+
+    // ==================== Autocomplete (اختیاری) ====================
+    function initAutocomplete() {
+      if (typeof google !== 'undefined' && google.maps && google.maps.places) {
+        const options = { types: ['(cities)'] };
+        new google.maps.places.Autocomplete(originInput, options);
+        new google.maps.places.Autocomplete(destInput, options);
+      }
+    }
+
+    // ==================== فرم ارسال ====================
+    document.getElementById('freightForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      errorMsg.style.display = 'none';
+      resultCard.classList.remove('show');
+
+      const origin = originInput.value.trim();
+      const destination = destInput.value.trim();
+      if (!origin || !destination) {
+        showError('لطفاً مبدا و مقصد را وارد کنید.');
+        return;
+      }
+
+      const vehicleType = document.getElementById('vehicleType').value;
+      const cargoType = document.getElementById('cargoType').value;
+      const weight = parseFloat(document.getElementById('weight').value);
+      const length = parseFloat(document.getElementById('length').value);
+      const width = parseFloat(document.getElementById('width').value);
+      const height = parseFloat(document.getElementById('height').value);
+      const insurance = document.getElementById('insurance').checked;
+      const packing = document.getElementById('packing').checked;
+      const express = document.getElementById('express').checked;
+
+      // محاسبه وزن قابل پرداخت
+      const volume = (length * width * height) / 1000000;
+      const volumetricWeight = volume * 250;
+      const chargeableWeight = Math.max(weight, volumetricWeight);
+      const vehicle = vehicleRates[vehicleType];
+      if (chargeableWeight > vehicle.capacity) {
+        showError(`ظرفیت وسیله ${vehicle.capacity} کیلوگرم است. وسیله بزرگ‌تری انتخاب کنید.`);
+        return;
+      }
+
+      // نمایش لودینگ
+      submitBtn.disabled = true;
+      loadingDiv.style.display = 'block';
+
+      try {
+        // دریافت فاصله و زمان از گوگل مپ
+        const { distanceKm, durationHours } = await getDistance(origin, destination);
+
+        // محاسبه هزینه
+        const distanceCost = distanceKm * vehicle.perKm;
+        const weightCost = chargeableWeight * vehicle.perKg;
+        let totalCost = (distanceCost + weightCost) * cargoFactors[cargoType];
+        let serviceDesc = [];
+        if (insurance) { totalCost *= serviceFactors.insurance; serviceDesc.push('بیمه +۱۵٪'); }
+        if (packing) { totalCost *= serviceFactors.packing; serviceDesc.push('بسته‌بندی +۲۰٪'); }
+        if (express) { totalCost *= serviceFactors.express; serviceDesc.push('ارسال فوری +۵۰٪'); }
+        const finalPrice = Math.round(totalCost / 1000) * 1000;
+
+        // نمایش نتیجه
+        const formatter = new Intl.NumberFormat('fa-IR');
+        document.getElementById('totalPrice').textContent = formatter.format(finalPrice) + ' تومان';
+        document.getElementById('distanceBadge').textContent = `📏 فاصله: ${formatter.format(distanceKm)} کیلومتر`;
+        document.getElementById('durationBadge').textContent = `⏱️ مدت: ${formatter.format(durationHours)} ساعت`;
+        document.getElementById('weightBadge').textContent = `⚖️ وزن قابل پرداخت: ${formatter.format(Math.round(chargeableWeight))} کیلوگرم`;
+
+        let breakdownHTML = `
+          <div class="breakdown-item"><span>هزینه مسافت (${formatter.format(distanceKm)} km × ${formatter.format(vehicle.perKm)} تومان)</span><span>${formatter.format(distanceCost)}</span></div>
+          <div class="breakdown-item"><span>هزینه وزن (${formatter.format(Math.round(chargeableWeight))} kg × ${formatter.format(vehicle.perKg)} تومان)</span><span>${formatter.format(weightCost)}</span></div>
+          <div class="breakdown-item"><span>ضریب نوع بار</span><span>×${cargoFactors[cargoType]}</span></div>
+        `;
+        serviceDesc.forEach(desc => {
+          breakdownHTML += `<div class="breakdown-item"><span>${desc}</span><span>اعمال شد</span></div>`;
+        });
+        breakdownHTML += `<div class="breakdown-item"><span>جمع کل</span><span>${formatter.format(finalPrice)} تومان</span></div>`;
+        document.getElementById('breakdown').innerHTML = breakdownHTML;
+
+        resultCard.classList.add('show');
+        resultCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (error) {
+        showError('خطا در دریافت فاصله از گوگل مپ. لطفاً کلید API را بررسی کنید یا اتصال اینترنت را چک کنید.');
+      } finally {
+        submitBtn.disabled = false;
+        loadingDiv.style.display = 'none';
+      }
+    });
+
+    // ==================== تابع دریافت فاصله ====================
+    function getDistance(origin, destination) {
+      return new Promise((resolve, reject) => {
+        if (typeof google === 'undefined' || !google.maps) {
+          reject(new Error('Google Maps API بارگذاری نشده است.'));
+          return;
+        }
+        const service = new google.maps.DistanceMatrixService();
+        service.getDistanceMatrix({
+          origins: [origin],
+          destinations: [destination],
+          travelMode: google.maps.TravelMode.DRIVING,
+          unitSystem: google.maps.UnitSystem.METRIC,
+          avoidHighways: false,
+          avoidTolls: false,
+        }, (response, status) => {
+          if (status === google.maps.DistanceMatrixStatus.OK) {
+            const element = response.rows[0].elements[0];
+            if (element.status === 'OK') {
+              const distanceKm = element.distance.value / 1000; // متر به کیلومتر
+              const durationHours = element.duration.value / 3600; // ثانیه به ساعت
+              resolve({ distanceKm: Math.round(distanceKm), durationHours: Math.round(durationHours * 10) / 10 });
+            } else {
+              reject(new Error('مسیر یافت نشد.'));
             }
+          } else {
+            reject(new Error('Distance Matrix failed: ' + status));
+          }
+        });
+      });
+    }
 
-            function updateProgress() {
-                const percent = ((currentStep - 1) / (totalSteps - 1)) * 100;
-                progressFill.style.width = percent + '%';
-                stepIndicators.forEach(ind => {
-                    const stepNum = parseInt(ind.dataset.step);
-                    ind.classList.remove('active', 'completed');
-                    if (stepNum === currentStep) {
-                        ind.classList.add('active');
-                    } else if (stepNum < currentStep) {
-                        ind.classList.add('completed');
-                    }
-                });
-            }
+    function showError(message) {
+      errorMsg.textContent = message;
+      errorMsg.style.display = 'block';
+      errorMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
 
-            function updateNavButtons() {
-                if (invoiceVisible) {
-                    navButtons.style.display = 'none';
-                    return;
-                }
-                navButtons.style.display = 'flex';
-                if (currentStep === 1) {
-                    btnPrev.style.visibility = 'hidden';
-                } else {
-                    btnPrev.style.visibility = 'visible';
-                }
-                if (currentStep === totalSteps) {
-                    btnNext.textContent = '🧮 محاسبه و مشاهده پیش‌فاکتور';
-                } else {
-                    btnNext.textContent = 'بعدی';
-                }
-            }
-
-            function validateMobile(value) {
-                return /^09\d{9}$/.test(value);
-            }
-
-            function validateStep(step) {
-                let valid = true;
-                const stepElement = document.querySelector(`.step[data-step="${step}"]`);
-                const requiredFields = stepElement.querySelectorAll('[data-required="true"]');
-                requiredFields.forEach(field => {
-                    // بررسی شرطی بودن: اگر فیلد در یک بخش مخفی است، از اعتبارسنجی صرف‌نظر کن
-                    const parentSection = field.closest('.conditional-section');
-                    if (parentSection && parentSection.classList.contains('hidden')) {
-                        return;
-                    }
-                    // اگر فیلد در گروه شرطی دیگری مخفی است (مثل packaging_count)
-                    const fieldGroup = field.closest('.field-group');
-                    if (fieldGroup && fieldGroup.style.display === 'none') {
-                        return;
-                    }
-                    let value = field.value.trim();
-                    if (!value) {
-                        fieldGroup.classList.add('has-error');
-                        valid = false;
-                    } else {
-                        fieldGroup.classList.remove('has-error');
-                        // اعتبارسنجی موبایل
-                        if (field.dataset.mobile === 'true') {
-                            if (!validateMobile(value)) {
-                                fieldGroup.classList.add('has-error');
-                                valid = false;
-                            }
-                        }
-                        // اعتبارسنجی عددی
-                        if (field.type === 'number') {
-                            const min = parseFloat(field.min);
-                            const max = parseFloat(field.max);
-                            const num = parseFloat(value);
-                            if (isNaN(num) || (field.min && num < min) || (field.max && num > max)) {
-                                fieldGroup.classList.add('has-error');
-                                valid = false;
-                            }
-                        }
-                    }
-                });
-                return valid;
-            }
-
-            function clearErrors(step) {
-                const stepElement = document.querySelector(`.step[data-step="${step}"]`);
-                stepElement.querySelectorAll('.has-error').forEach(el => el.classList.remove('has-error'));
-            }
-
-            // ---------- مدیریت شرطی‌ها ----------
-            function toggleSolidBulkSections() {
-                const type = parcelType.value;
-                if (type === 'جامد') {
-                    solidSection.classList.remove('hidden');
-                    bulkSection.classList.add('hidden');
-                } else if (type === 'فله') {
-                    bulkSection.classList.remove('hidden');
-                    solidSection.classList.add('hidden');
-                } else {
-                    solidSection.classList.add('hidden');
-                    bulkSection.classList.add('hidden');
-                }
-            }
-
-            function toggleSolidTypeOther() {
-                if (solidType.value === 'سایر') {
-                    solidTypeOtherGroup.style.display = 'block';
-                    document.getElementById('f_solid_type_other').setAttribute('data-required', 'true');
-                } else {
-                    solidTypeOtherGroup.style.display = 'none';
-                    document.getElementById('f_solid_type_other').removeAttribute('data-required');
-                }
-            }
-
-            function togglePackagingOther() {
-                if (packagingType1.value === 'سایر' || packagingType2.value === 'سایر') {
-                    packagingOtherGroup.style.display = 'block';
-                    document.getElementById('f_packaging_other').setAttribute('data-required', 'true');
-                } else {
-                    packagingOtherGroup.style.display = 'none';
-                    document.getElementById('f_packaging_other').removeAttribute('data-required');
-                }
-            }
-
-            function togglePackagingCount() {
-                if (packagingNeeded.value === 'بله') {
-                    packagingCountGroup.style.display = 'block';
-                    document.getElementById('f_packaging_count').setAttribute('data-required', 'true');
-                } else {
-                    packagingCountGroup.style.display = 'none';
-                    document.getElementById('f_packaging_count').removeAttribute('data-required');
-                }
-            }
-
-            // ---------- محاسبات ----------
-            function getNumber(id) {
-                const val = parseFloat(document.getElementById(id).value);
-                return isNaN(val) ? 0 : val;
-            }
-
-            function calculateCosts() {
-                const vehicleType = document.getElementById('f_vehicle_type').value;
-                const distance = getNumber('f_distance');
-                const vans = getNumber('f_vans'); // تعداد خودرو
-                const workers = getNumber('f_workers');
-                const originFloor = getNumber('f_origin_floor');
-                const destFloor = getNumber('f_dest_floor');
-                const originElevator = document.getElementById('f_origin_elevator').value;
-                const destElevator = document.getElementById('f_dest_elevator').value;
-                const heavyItems = getNumber('f_heavy_items');
-                const packagingNeededVal = document.getElementById('f_packaging_needed').value;
-                const packagingCount = packagingNeededVal === 'بله' ? getNumber('f_packaging_count') : 0;
-                const servicesNeeded = document.getElementById('f_services_needed').value;
-
-                // هزینه حمل (همان نرخ ۱۵۲,۰۰۰ تومان به ازای هر کیلومتر به ازای هر خودرو)
-                const transportCost = distance * 152000 * vans;
-                // هزینه راننده (قابل تغییر)
-                const driverCost = vans * 1000000;
-                // هزینه کارگران
-                const workersCost = workers * 1000000;
-                // هزینه طبقات
-                let floorCost = 0;
-                if (originElevator === 'بله' && destElevator === 'بله') {
-                    floorCost = 1 * 250000 * heavyItems;
-                } else {
-                    floorCost = (originFloor + destFloor) * 250000 * heavyItems;
-                }
-                // هزینه بار سنگین
-                const heavyCost = heavyItems * 2500000;
-                // هزینه بسته‌بندی
-                const packagingCost = packagingNeededVal === 'بله' ? packagingCount * 200000 : 0;
-                // هزینه خدمات نصب
-                let serviceLocations = 0;
-                if (servicesNeeded === 'فقط مبدا' || servicesNeeded === 'فقط مقصد') serviceLocations = 1;
-                else if (servicesNeeded === 'هر دو') serviceLocations = 2;
-                const serviceCost = serviceLocations * 2000000;
-
-                const total = transportCost + driverCost + workersCost + floorCost + heavyCost + packagingCost + serviceCost;
-
-                return {
-                    transportCost,
-                    driverCost,
-                    workersCost,
-                    floorCost,
-                    heavyCost,
-                    packagingCost,
-                    serviceCost,
-                    total,
-                    vehicleType,
-                    distance,
-                    vans,
-                    workers,
-                    originFloor,
-                    destFloor,
-                    originElevator,
-                    destElevator,
-                    heavyItems,
-                    packagingNeeded: packagingNeededVal,
-                    packagingCount,
-                    servicesNeeded,
-                    serviceLocations
-                };
-            }
-
-            function formatToman(amount) {
-                return amount.toLocaleString('fa-IR') + ' تومان';
-            }
-
-            function updateInvoice() {
-                const costs = calculateCosts();
-                invoiceBody.innerHTML = `
-                    <tr><td>هزینه حمل (فاصله × خودرو)</td><td>${formatToman(costs.transportCost)}</td><td><button class="edit-btn" data-field="f_distance">ویرایش</button></td></tr>
-                    <tr><td>هزینه راننده</td><td>${formatToman(costs.driverCost)}</td><td><button class="edit-btn" data-field="f_vans">ویرایش</button></td></tr>
-                    <tr><td>هزینه کارگران</td><td>${formatToman(costs.workersCost)}</td><td><button class="edit-btn" data-field="f_workers">ویرایش</button></td></tr>
-                    <tr><td>هزینه طبقات</td><td>${formatToman(costs.floorCost)}</td><td><button class="edit-btn" data-field="f_origin_floor">ویرایش</button></td></tr>
-                    <tr><td>هزینه بار سنگین</td><td>${formatToman(costs.heavyCost)}</td><td><button class="edit-btn" data-field="f_heavy_items">ویرایش</button></td></tr>
-                    <tr><td>هزینه بسته‌بندی</td><td>${formatToman(costs.packagingCost)}</td><td><button class="edit-btn" data-field="f_packaging_needed">ویرایش</button></td></tr>
-                    <tr><td>هزینه خدمات نصب/راه‌اندازی</td><td>${formatToman(costs.serviceCost)}</td><td><button class="edit-btn" data-field="f_services_needed">ویرایش</button></td></tr>
-                    <tr class="total-row"><td>جمع کل</td><td>${formatToman(costs.total)}</td><td></td></tr>
-                `;
-                // اتصال رویداد ویرایش
-                document.querySelectorAll('.edit-btn').forEach(btn => {
-                    btn.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        const fieldId = this.dataset.field;
-                        // به مرحله ۴ برگردیم و فیلد را فوکوس کنیم
-                        invoiceVisible = false;
-                        invoiceSection.classList.remove('visible');
-                        updateNavButtons();
-                        showStep(4);
-                        setTimeout(() => {
-                            const field = document.getElementById(fieldId);
-                            if (field) {
-                                field.focus();
-                                field.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                            }
-                        }, 100);
-                    });
-                });
-
-                // متن پیامک
-                const senderAddress = document.getElementById('f_sender_address').value || 'نامشخص';
-                const receiverAddress = document.getElementById('f_receiver_address').value || 'نامشخص';
-                const sms = `درخواست جابجایی اثاثیه\n` +
-                    `نوع خودرو: ${costs.vehicleType}\n` +
-                    `مبدا: ${senderAddress} | مقصد: ${receiverAddress}\n` +
-                    `فاصله: ${costs.distance} کیلومتر\n` +
-                    `تعداد خودرو: ${costs.vans}\n` +
-                    `کارگر: ${costs.workers}\n` +
-                    `طبقه مبدا: ${costs.originFloor} | طبقه مقصد: ${costs.destFloor}\n` +
-                    `آسانسور مبدا: ${costs.originElevator} | آسانسور مقصد: ${costs.destElevator}\n` +
-                    `تعداد بار سنگین: ${costs.heavyItems}\n` +
-                    `بسته‌بندی: ${costs.packagingNeeded === 'بله' ? 'بله (تعداد: ' + costs.packagingCount + ')' : 'خیر'}\n` +
-                    `خدمات نصب/راه‌اندازی: ${costs.servicesNeeded}\n` +
-                    `هزینه کل: ${costs.total.toLocaleString('fa-IR')} تومان`;
-                smsText.value = sms;
-                smsLink.href = `sms:09933395753?body=${encodeURIComponent(sms)}`;
-            }
-
-            // ---------- نمایش پیش‌فاکتور ----------
-            function showInvoice() {
-                invoiceVisible = true;
-                invoiceSection.classList.add('visible');
-                updateNavButtons();
-                updateInvoice();
-                invoiceSection.scrollIntoView({ behavior: 'smooth' });
-            }
-
-            // ---------- رویدادها ----------
-            btnNext.addEventListener('click', function() {
-                clearErrors(currentStep);
-                if (validateStep(currentStep)) {
-                    if (currentStep < totalSteps) {
-                        showStep(currentStep + 1);
-                    } else if (currentStep === totalSteps) {
-                        showInvoice();
-                    }
-                } else {
-                    // نمایش خطاها (کلاس‌ها اضافه شده)
-                    const firstError = document.querySelector(`.step[data-step="${currentStep}"] .has-error`);
-                    if (firstError) firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-            });
-
-            btnPrev.addEventListener('click', function() {
-                if (currentStep > 1) {
-                    clearErrors(currentStep);
-                    showStep(currentStep - 1);
-                }
-            });
-
-            btnRecalculate.addEventListener('click', function() {
-                // شروع دوباره
-                if (confirm('آیا مطمئن هستید؟ تمام اطلاعات پاک می‌شود.')) {
-                    document.getElementById('mainForm').reset();
-                    // بازنشانی مقادیر پیش‌فرض
-                    document.getElementById('f_hours').value = '3';
-                    document.getElementById('f_origin_floor').value = '0';
-                    document.getElementById('f_dest_floor').value = '0';
-                    document.getElementById('f_heavy_items').value = '0';
-                    document.getElementById('f_arrangement_needed').value = 'خیر';
-                    // مخفی کردن بخش‌های شرطی
-                    solidSection.classList.add('hidden');
-                    bulkSection.classList.add('hidden');
-                    solidTypeOtherGroup.style.display = 'none';
-                    packagingOtherGroup.style.display = 'none';
-                    packagingCountGroup.style.display = 'none';
-                    // برگشت به مرحله ۱
-                    invoiceVisible = false;
-                    invoiceSection.classList.remove('visible');
-                    updateNavButtons();
-                    showStep(1);
-                }
-            });
-
-            btnBackToForm.addEventListener('click', function() {
-                invoiceVisible = false;
-                invoiceSection.classList.remove('visible');
-                updateNavButtons();
-                showStep(4);
-            });
-
-            // تغییرات شرطی
-            parcelType.addEventListener('change', toggleSolidBulkSections);
-            solidType.addEventListener('change', toggleSolidTypeOther);
-            packagingType1.addEventListener('change', togglePackagingOther);
-            packagingType2.addEventListener('change', togglePackagingOther);
-            packagingNeeded.addEventListener('change', togglePackagingCount);
-
-            // پاک کردن خطا هنگام ورود مجدد
-            document.querySelectorAll('input, select, textarea').forEach(el => {
-                el.addEventListener('input', function() {
-                    this.closest('.field-group')?.classList.remove('has-error');
-                });
-                el.addEventListener('change', function() {
-                    this.closest('.field-group')?.classList.remove('has-error');
-                });
-            });
-
-            // مقداردهی اولیه
-            function initialize() {
-                showStep(1);
-                toggleSolidBulkSections();
-                toggleSolidTypeOther();
-                togglePackagingOther();
-                togglePackagingCount();
-                updateNavButtons();
-            }
-            initialize();
-        })();
-    </script>
+    // ==================== راه‌اندازی Autocomplete ====================
+    window.addEventListener('load', () => {
+      // بعد از بارگذاری کامل گوگل مپ
+      if (typeof google !== 'undefined' && google.maps) {
+        initAutocomplete();
+      }
+    });
+  </script>
 </body>
 </html>
